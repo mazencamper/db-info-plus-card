@@ -1931,7 +1931,7 @@ window.customCards.push(
     preview: false,
   },
 );
-console.info("%c DB-INFO-PLUS-CARD %c 1.4.2 ", "color:#fff;background:#ec0016", "color:#ec0016");
+console.info("%c DB-INFO-PLUS-CARD %c 1.4.3 ", "color:#fff;background:#ec0016", "color:#ec0016");
 
 
 // ---------------------------------------------------------------------

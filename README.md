@@ -4,6 +4,10 @@ Dashboard cards for the [DB Info Plus](https://github.com/mazencamper/db_info_pl
 
 > 🇩🇪 Deutsch: [siehe unten](#deutsch)
 
+![Search, results with bell and alert settings](https://raw.githubusercontent.com/mazencamper/db-info-plus-card/main/images/screenshot_search_settings.png)
+
+![Saved trips with live status and alerts per trip](https://raw.githubusercontent.com/mazencamper/db-info-plus-card/main/images/screenshot_saved_trips.png)
+
 All cards are in the card picker (*Add card › search "DB Info Plus"*) and have a visual editor.
 
 | Card | Type | What it shows |
