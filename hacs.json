@@ -1,0 +1,6 @@
+{
+  "name": "DB Info Plus Card",
+  "filename": "db-info-plus-card.js",
+  "render_readme": true,
+  "country": ["DE", "AT", "CH"]
+}
