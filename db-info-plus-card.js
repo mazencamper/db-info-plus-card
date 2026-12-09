@@ -27,6 +27,7 @@ const PLUS_CSS = `
   .dbp-err { color: var(--db-info-red, #ec0016); }
   .dbp-leave { color: var(--secondary-text-color); }
   .dbp-next { font-weight: 400; color: var(--secondary-text-color); }
+  .dbp-near { color: var(--primary-color); margin-top: 2px; }
   .dbp-group { margin: 14px 16px 0; padding: 4px 0; font-weight: 700; color: var(--primary-color); border-bottom: 2px solid var(--primary-color); }
   .dbp-query { padding: 12px 16px 8px; border-bottom: 1px solid var(--divider-color); }
   .dbp-route { font-weight: 700; font-size: 1.05em; }
@@ -611,7 +612,7 @@ class DbInfoPlusCard extends HTMLElement {
             ${this._dbProductBar(details) || `<div class="db-bar"></div>`}
             ${attr.Duration ? `<div class="dbc-dur">${esc(attr.Duration)}</div>` : ""}
             ${warn}
-            ${this._plusActions(attr)}
+            ${this._plusActions(attr, sensor)}
             <div class="expand-cell">${isExpanded ? "▴" : "▾"}</div>
           </div>
           <div class="db-detail">
@@ -638,7 +639,7 @@ class DbInfoPlusCard extends HTMLElement {
                 <span class="db-tcol">${this._dbTime(attr["Arrival Time"], attr["Arrival Time Real"], canceled)}</span>
               </div>
               <div class="db-meta">${meta}${this._plusMeta(attr)}</div>
-              ${this._plusActions(attr)}
+              ${this._plusActions(attr, sensor)}
             </div>
             ${this._dbProductBar(details)}
             ${notice}${this._plusStatus(attr)}
@@ -898,8 +899,8 @@ class DbInfoPlusCard extends HTMLElement {
         }
       </style>
 
-      <ha-card${title ? ` header="${esc(title)}"` : ""}>
-        ${this._pausedHtml()}
+      <ha-card${title ? ` header="${esc(title)}"` : ""} style="position:relative">
+        ${this._updatedHtml(title)}${this._pausedHtml()}
         <div class="db${compact ? " db-compact" : ""}">
           ${emptyHtml}
           ${rowsHtml}
@@ -1169,8 +1170,8 @@ class DbInfoPlusCard extends HTMLElement {
         .delay-slight { background: rgba(76,175,80,0.14); color: var(--dbi-ontime); }
       </style>
 
-      <ha-card${title ? ` header="${esc(title)}"` : ""}>
-        ${this._pausedHtml()}
+      <ha-card${title ? ` header="${esc(title)}"` : ""} style="position:relative">
+        ${this._updatedHtml(title)}${this._pausedHtml()}
         <div class="card-wrap${this._dark ? " dark" : ""}">
           <table class="main-table">
             <thead>
@@ -1212,8 +1213,13 @@ class DbInfoPlusCard extends HTMLElement {
     return `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][d.getDay()]} ${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`;
   }
 
-  _plusActions(attr) {
+  _plusActions(attr, sensor) {
     const mode = this._config.mode;
+    if (!mode && sensor && sensor.entity_id && attr.pinned !== undefined) {
+      // route card: pin this connection like a search result
+      const on = !!attr.pinned;
+      return `<div class="dbp-actions"><button class="dbp-btn${on ? " dbp-on" : ""}" data-action="${on ? "unpin-day" : "pin-ask"}" data-entity="${esc(sensor.entity_id)}" title="${on ? "Nicht mehr merken (dieser Wochentag)" : "Merken + Erinnerungen (jede Woche)"}"><ha-icon icon="${on ? "mdi:bell-ring" : "mdi:bell-outline"}"></ha-icon></button></div>`;
+    }
     if (mode === "results") {
       const on = !!attr.pinned;
       return `<div class="dbp-actions"><button class="dbp-btn${on ? " dbp-on" : ""}" data-action="${on ? "unpin-day" : "pin-ask"}" data-index="${esc(attr.index)}" title="${on ? "Nicht mehr merken (dieser Wochentag)" : "Merken + Erinnerungen (jede Woche)"}"><ha-icon icon="${on ? "mdi:bell-ring" : "mdi:bell-outline"}"></ha-icon></button></div>`;
@@ -1243,9 +1249,10 @@ class DbInfoPlusCard extends HTMLElement {
       cancelled: ["❌ Fällt aus", "err"],
     };
     const t = texts[attr.status];
-    if (!t) return "";
+    const near = this._plusApproach(attr);
+    if (!t) return near;
     const problem = this._problem(attr.Problems);
-    if (problem && (attr.status === "cancelled" || attr.status === "connection")) return "";
+    if (problem && (attr.status === "cancelled" || attr.status === "connection")) return near;
     let text = esc(t[0]);
     const pos = attr.position;
     if (attr.status === "underway" && pos && pos.stop) {
@@ -1254,7 +1261,54 @@ class DbInfoPlusCard extends HTMLElement {
         ? `🚏 ${line}an ${esc(pos.stop)}`
         : `🚌 Unterwegs · ${line}${esc(pos.stop)}${pos.next ? ` <span class="dbp-next">→ ${esc(pos.next)}${pos.next_time ? " " + esc(this._formatTime(pos.next_time) || "") : ""}</span>` : ""}`;
     }
-    return `<div class="dbp-status dbp-${t[1]}">${text}</div>`;
+    return `<div class="dbp-status dbp-${t[1]}">${text}</div>${near}`;
+  }
+
+  // where the first vehicle is while you wait for it
+  _plusApproach(attr) {
+    const a = attr.approach;
+    if (this._config.mode !== "saved" || !a || !a.stop || attr.status === "underway") return "";
+    const line = a.line ? `${esc(a.line)}: ` : "";
+    const n = Number(a.stops_away) || 0;
+    const halts = `noch ${n} ${n === 1 ? "Halt" : "Halte"}`;
+    let text;
+    if (a.at_your_stop) text = `🚏 ${line}ist an deiner Haltestelle`;
+    else if (a.not_started) text = `🚏 ${line}noch nicht losgefahren · Start ${esc(this._formatTime(a.time) || "")} ${esc(a.stop)} · ${halts}`;
+    else text = `🚌 ${line}${esc(a.stop)} · ${halts}${a.next ? ` <span class="dbp-next">→ ${esc(a.next)}${a.next_time ? " " + esc(this._formatTime(a.next_time) || "") : ""}</span>` : ""}`;
+    return `<div class="dbp-status dbp-near">${text}</div>`;
+  }
+
+  // "Stand HH:MM": time of the last data update, top right of the card
+  _updatedTime() {
+    const hass = this._hass;
+    const mode = this._config.mode;
+    let iso = null;
+    if (mode === "results") {
+      const st = hass.states[this._resultsEntity()];
+      iso = st && st.attributes.query && st.attributes.query.searched;
+    } else if (mode === "saved") {
+      for (const st of this._savedStates(hass)) {
+        const c = st.attributes.checked;
+        if (c && (!iso || this._parseDate(c) > this._parseDate(iso))) iso = c;
+      }
+    } else {
+      const prefix = this._config.entity_prefix;
+      const st = Object.keys(hass.states).filter(id => id.startsWith(prefix)).map(id => hass.states[id])
+        .find(x => x.attributes && x.attributes.last_update);
+      iso = st && st.attributes.last_update;
+    }
+    return iso ? this._parseDate(iso) : null;
+  }
+
+  _updatedHtml(title) {
+    if (!this._hass || this._config.show_updated === false) return "";
+    const d = this._updatedTime();
+    if (!d || isNaN(d)) return "";
+    const today = new Date();
+    const time = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    const day = d.toDateString() === today.toDateString() ? "" : `${d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })} `;
+    const pos = title ? "position:absolute;top:6px;right:12px;" : "text-align:right;padding:6px 12px 0;";
+    return `<div class="dbp-updated" title="Letzte Aktualisierung der Daten" style="${pos}font-size:.72em;line-height:1.2;color:var(--secondary-text-color);opacity:.85;z-index:1">Stand ${day}${time}</div>`;
   }
 
   _plusLeave(attr) {
@@ -1302,15 +1356,18 @@ class DbInfoPlusCard extends HTMLElement {
     const a = el.getAttribute("data-action");
     const call = (service, data) => this._hass.callService("db_info_plus", service, data)
       .catch(err => { this._toast = String(err && err.message || err); console.warn("db-info-plus-card", err); });
-    if (a === "unpin-day") return call("pin", { index: parseInt(el.getAttribute("data-index"), 10) });
+    const ent = el.getAttribute("data-entity");
+    if (a === "unpin-day") return call("pin", ent ? { entity_id: ent } : { index: parseInt(el.getAttribute("data-index"), 10) });
     if (a === "pin-ask") {
       const st = this._hass.states[this._resultsEntity()];
       const idx = parseInt(el.getAttribute("data-index"), 10);
-      const conn = ((st && st.attributes.connections) || []).find(c => c.index === idx);
+      const conn = ent
+        ? (this._hass.states[ent] || {}).attributes
+        : ((st && st.attributes.connections) || []).find(c => c.index === idx);
       if (!conn) return;
-      const lead = st.attributes.default_lead ?? 5;
+      const lead = (st && st.attributes.default_lead) ?? 5;
       this._dialog = {
-        mode: "pin", index: idx, title: "Fahrt merken",
+        mode: "pin", index: idx, entity: ent, title: "Fahrt merken",
         sub: `${conn.Name || ""} · ${this._formatTime(conn["Departure Time"]) || ""} · jeden ${["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][(this._parseDate(conn["Departure Time"]) || new Date()).getDay()]}`,
         category: this._config.default_category ?? this._last?.category ?? "",
         group: this._config.default_group ?? this._last?.group ?? "",
@@ -1343,7 +1400,7 @@ class DbInfoPlusCard extends HTMLElement {
     if (a === "dlg-ok") {
       const d = this._readDialog();
       const data = { category: d.category.trim(), group: d.group.trim(), lead: Math.max(0, parseInt(d.lead, 10) || 0), alerts: !!d.alerts };
-      if (d.mode === "pin") { this._last = { category: data.category, group: data.group }; call("pin", { index: d.index, ...data }); }
+      if (d.mode === "pin") { this._last = { category: data.category, group: data.group }; call("pin", d.entity ? { entity_id: d.entity, ...data } : { index: d.index, ...data }); }
       else call("update_trip", { trip: d.trip, ...data });
       return this._closeDialog();
     }
@@ -1931,7 +1988,7 @@ window.customCards.push(
     preview: false,
   },
 );
-console.info("%c DB-INFO-PLUS-CARD %c 1.4.3 ", "color:#fff;background:#ec0016", "color:#ec0016");
+console.info("%c DB-INFO-PLUS-CARD %c 1.5.0b1 ", "color:#fff;background:#ec0016", "color:#ec0016");
 
 
 // ---------------------------------------------------------------------
