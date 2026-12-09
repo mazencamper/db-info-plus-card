@@ -16,7 +16,9 @@ All cards are in the card picker (*Add card › search "DB Info Plus"*) and have
 | DB Info Plus – Verbindungen | `custom:db-info-plus-results-card` | Search results with a 🔔 per connection. The bell opens a dialog: card, group, lead time, alerts |
 | DB Info Plus – Gemerkte Fahrten | `custom:db-info-plus-saved-card` | Pinned trips with live status, day, time to leave, 🔔 (edit) and 🗑 (delete), grouped |
 | DB Info Plus – Erinnerungen | `custom:db-info-plus-settings-card` | Master switch *Data fetching* + automatic updates per route, push, voice (script or TTS), language, times, *send test alert* |
-| DB Info Plus – Route | `custom:db-info-plus-card` | A DB Info route (`entity_prefix`), or results / pinned trips |
+| DB Info Plus – Route | `custom:db-info-plus-card` | A DB Info Plus route (`entity_prefix`) with a 🔔 per connection to pin it, or results / pinned trips |
+
+Every card shows the time of the last data update at the top right (*Stand 21:14*); `show_updated: false` hides it. Pinned trips show where the first vehicle is shortly before you leave (*🚌 Bus 919: Marktstr. · noch 2 Halte*).
 
 ## Which trips a "Gemerkte Fahrten" card shows
 
@@ -44,7 +46,8 @@ Without any of them the card shows all pinned trips.
 | `max_connections` | 10 / 50 | Number of rows |
 | `delay_threshold` | 2 | Red from … minutes delay |
 | `show_start`, `show_problems`, `hide_city` | | As in DB Info Card |
-| `default_category`, `default_group` | | Pre-filled in the bell dialog (results card) |
+| `default_category`, `default_group` | | Pre-filled in the bell dialog (results and route cards) |
+| `show_updated` | `true` | Time of the last update at the top right |
 
 ## Installation
 
@@ -52,4 +55,4 @@ HACS › ⋮ › *Custom repositories* › `https://github.com/mazencamper/db-in
 
 ## Deutsch
 
-Karten für die Integration DB Info Plus im Stil von bahn.de: Suche, Ergebnisse mit 🔔, gemerkte Fahrten (pro Karte wählbar, nach Gruppen) und Einstellungen der Erinnerungen. Alle Karten sind in der Kartenauswahl unter „DB Info Plus“ und haben einen grafischen Editor.
+Karten für die Integration DB Info Plus im Stil von bahn.de: Suche, Ergebnisse mit 🔔, Routen mit 🔔, gemerkte Fahrten (pro Karte wählbar, nach Gruppen, mit Position des Busses vor dem Einsteigen) und Einstellungen der Erinnerungen. Oben rechts steht in jeder Karte die Zeit der letzten Aktualisierung. Alle Karten sind in der Kartenauswahl unter „DB Info Plus“ und haben einen grafischen Editor.
